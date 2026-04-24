@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChangeGuard — Incident Command</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --w: 260px;
+      --bg:      #f8fafc;
+      --surface: #ffffff;
+      --border:  #e2e8f0;
+      --border-f:#f1f5f9;
+      --text:    #0f172a;
+      --text-2:  #1e293b;
+      --muted:   #64748b;
+      --muted-2: #94a3b8;
+
+      /* dark sidebar */
+      --sb:      #0f172a;
+      --sb-b:    rgba(255,255,255,.07);
+      --sb-txt:  #94a3b8;
+      --sb-h:    rgba(255,255,255,.06);
+      --sb-act:  rgba(99,102,241,.15);
+      --sb-atxt: #a5b4fc;
+
+      /* brand */
+      --ind:   #6366f1;
+      --ind-d: #4f46e5;
+      --ind-l: #e0e7ff;
+
+      --grn:   #10b981;
+      --grn-d: #059669;
+      --grn-l: #d1fae5;
+      --grn-ll:#ecfdf5;
+
+      --amb:   #f59e0b;
+      --amb-d: #d97706;
+      --amb-l: #fef3c7;
+      --amb-ll:#fffbeb;
+
+      --red:   #ef4444;
+      --red-d: #dc2626;
+      --red-l: #fecaca;
+      --red-ll:#fef2f2;
+
+      /* shadows — soft, layered */
+      --sh-xs: 0 1px 2px rgba(15,23,42,.04);
+      --sh-sm: 0 1px 3px rgba(15,23,42,.05), 0 1px 2px rgba(15,23,42,.03);
+      --sh:    0 4px 8px -2px rgba(15,23,42,.06), 0 2px 4px -2px rgba(15,23,42,.03);
+      --sh-md: 0 12px 24px -6px rgba(15,23,42,.08), 0 4px 8px -3px rgba(15,23,42,.04);
+
+      --r:   10px;
+      --r-l: 14px;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ══ SIDEBAR ══════════════════════════════════════ */
+    .sidebar {
+      width: var(--w);
+      background: var(--sb);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 50;
+    }
+
+    .sb-logo {
+      padding: 20px 18px;
+      display: flex; align-items: center; gap: 11px;
+      border-bottom: 1px solid var(--sb-b);
+      flex-shrink: 0;
+    }
+
+    .sb-mark {
+      width: 36px; height: 36px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 3px rgba(99,102,241,.22), 0 2px 8px rgba(99,102,241,.3);
+    }
+
+    .sb-name { font-size: 15px; font-weight: 700; color: #f1f5f9; letter-spacing: -.25px; }
+    .sb-tag  { font-size: 10px; font-weight: 500; color: #475569; letter-spacing: .4px; margin-top: 1px; }
+
+    .sb-nav {
+      flex: 1;
+      padding: 12px 10px;
+      display: flex; flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .sb-sec {
+      font-size: 10px; font-weight: 700;
+      color: #3b4c63;
+      text-transform: uppercase; letter-spacing: 1px;
+      padding: 12px 10px 5px;
+    }
+    .sb-sec:first-child { padding-top: 4px; }
+
+    .sb-lnk {
+      display: flex; align-items: center; gap: 9px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      color: var(--sb-txt);
+      font-size: 13.5px; font-weight: 500;
+      text-decoration: none; cursor: pointer;
+      transition: all .13s;
+      margin-bottom: 1px;
+    }
+    .sb-lnk:hover  { background: var(--sb-h); color: #cbd5e1; }
+    .sb-lnk.active { background: var(--sb-act); color: var(--sb-atxt); font-weight: 600; }
+    .sb-lnk svg    { width: 16px; height: 16px; flex-shrink: 0; stroke-width: 1.8; }
+
+    .sb-pill {
+      margin-left: auto;
+      background: #dc2626; color: white;
+      font-size: 10px; font-weight: 700; line-height: 1;
+      padding: 2px 6px; border-radius: 99px;
+      display: none;
+    }
+
+    .sb-foot {
+      padding: 14px 16px;
+      border-top: 1px solid var(--sb-b);
+      flex-shrink: 0;
+    }
+
+    .sys-chip {
+      display: flex; align-items: center; gap: 7px;
+      background: rgba(16,185,129,.08);
+      border: 1px solid rgba(16,185,129,.18);
+      border-radius: 8px;
+      padding: 7px 10px;
+      margin-bottom: 13px;
+    }
+    .sys-pip { width: 7px; height: 7px; border-radius: 50%; background: var(--grn); flex-shrink: 0; animation: breathe 2.5s infinite; }
+    .sys-lbl { font-size: 12px; font-weight: 600; color: var(--grn); }
+
+    .sb-user { display: flex; align-items: center; gap: 10px; }
+
+    .av-wrap { position: relative; flex-shrink: 0; }
+    .av {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 12px; font-weight: 700;
+    }
+    .av-pip {
+      position: absolute; bottom: 0; right: 0;
+      width: 9px; height: 9px;
+      background: var(--grn);
+      border: 2px solid var(--sb);
+      border-radius: 50%;
+    }
+
+    .u-name { font-size: 13px; font-weight: 600; color: #e2e8f0; }
+    .u-role { font-size: 11px; color: #475569; }
+
+    /* ══ MAIN ═════════════════════════════════════════ */
+    .main { margin-left: var(--w); flex: 1; display: flex; flex-direction: column; }
+
+    /* Header */
+    .hdr {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      height: 60px; padding: 0 28px;
+      display: flex; align-items: center; gap: 16px;
+      position: sticky; top: 0; z-index: 40;
+      box-shadow: var(--sh-xs);
+    }
+
+    .hdr-crumb { display: flex; align-items: center; gap: 6px; font-size: 13.5px; }
+    .hc-dim { color: var(--muted-2); }
+    .hc-sep { color: var(--border); }
+    .hc-cur { color: var(--text); font-weight: 600; }
+
+    .hdr-search { flex: 1; max-width: 320px; margin-left: 12px; position: relative; }
+    .hdr-search input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px 7px 34px;
+      font-size: 13px; color: var(--text);
+      outline: none; font-family: inherit;
+      transition: all .15s;
+    }
+    .hdr-search input::placeholder { color: var(--muted-2); }
+    .hdr-search input:focus {
+      border-color: var(--ind); background: white;
+      box-shadow: 0 0 0 3px rgba(99,102,241,.1);
+    }
+    .hs-ico { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted-2); pointer-events: none; }
+
+    .hdr-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+    .hdr-date {
+      font-size: 12px; font-weight: 500; color: var(--muted-2);
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 10px;
+      margin-right: 4px;
+    }
+
+    .ico-btn {
+      width: 34px; height: 34px;
+      border-radius: 8px; border: 1px solid var(--border);
+      background: white;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: var(--muted);
+      transition: all .13s; position: relative;
+    }
+    .ico-btn:hover { background: var(--bg); color: var(--text); }
+
+    .notif-pip {
+      position: absolute; top: 7px; right: 7px;
+      width: 6px; height: 6px;
+      background: var(--red); border-radius: 50%;
+      border: 1.5px solid white;
+      display: none;
+    }
+
+    .hdr-av {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 12px; font-weight: 700;
+      cursor: pointer; margin-left: 2px;
+      box-shadow: 0 0 0 2px white, 0 0 0 3.5px var(--border);
+    }
+
+    /* ══ CONTENT ══════════════════════════════════════ */
+    .content { padding: 28px; display: flex; flex-direction: column; gap: 22px; }
+
+    .pg-hd { display: flex; align-items: flex-start; justify-content: space-between; }
+    .pg-t  { font-size: 22px; font-weight: 800; letter-spacing: -.6px; }
+    .pg-s  { font-size: 13.5px; color: var(--muted); margin-top: 3px; }
+
+    .live-chip {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: var(--grn-ll);
+      border: 1.5px solid #6ee7b7;
+      color: var(--grn-d);
+      font-size: 12.5px; font-weight: 600;
+      padding: 6px 14px; border-radius: 99px;
+    }
+    .live-dot { width: 7px; height: 7px; background: var(--grn); border-radius: 50%; animation: breathe 2s infinite; }
+
+    @keyframes breathe {
+      0%,100% { opacity:1; transform:scale(1); }
+      50%      { opacity:.4; transform:scale(1.5); }
+    }
+
+    /* ══ METRIC TILES ══════════════════════════════════ */
+    .metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; }
+
+    .mc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-l);
+      padding: 22px 24px;
+      box-shadow: var(--sh-sm);
+      transition: box-shadow .2s, transform .18s;
+      cursor: default;
+    }
+    .mc:hover { box-shadow: var(--sh); transform: translateY(-1px); }
+
+    .mc-top {
+      display: flex; align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .mc-icon {
+      width: 42px; height: 42px; border-radius: 11px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .mc-icon svg { width: 20px; height: 20px; }
+    .mci-amb { background: #fef3c7; color: #d97706; }
+    .mci-ind { background: #e0e7ff; color: #4f46e5; }
+    .mci-vio { background: #ede9fe; color: #7c3aed; }
+    .mci-grn { background: #d1fae5; color: #059669; }
+
+    .mc-badge {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 11.5px; font-weight: 600;
+      padding: 3px 9px; border-radius: 99px;
+    }
+    .mb-up   { background: #ecfdf5; color: #059669; }
+    .mb-down { background: #fef2f2; color: #dc2626; }
+    .mb-flat { background: #f1f5f9; color: #64748b; }
+
+    .mc-val { font-size: 32px; font-weight: 800; letter-spacing: -1px; line-height: 1; }
+    .mc-lbl { font-size: 13px; font-weight: 500; color: var(--muted); margin-top: 5px; }
+    .mc-rule { height: 1px; background: var(--border-f); margin: 16px 0; }
+    .mc-foot { font-size: 12px; color: var(--muted-2); }
+
+    /* ══ INCIDENT CARD ════════════════════════════════ */
+    .inc-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-l);
+      padding: 24px 28px;
+      box-shadow: var(--sh-sm);
+      position: relative; overflow: hidden;
+      transition: box-shadow .25s;
+    }
+
+    /* status stripe */
+    .inc-card::before {
+      content: '';
+      position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+      background: var(--border);
+      transition: background .3s;
+    }
+    .inc-card.s-active::before    { background: var(--amb); }
+    .inc-card.s-escalated::before { background: var(--red); }
+    .inc-card.s-resolved::before  { background: var(--grn); }
+    .inc-card.s-active    { box-shadow: var(--sh-sm), 0 0 0 1px var(--amb-l); }
+    .inc-card.s-escalated { box-shadow: var(--sh-sm), 0 0 0 1px var(--red-l); }
+    .inc-card.s-resolved  { box-shadow: var(--sh-sm), 0 0 0 1px var(--grn-l); }
+
+    .inc-hd {
+      display: flex; align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .inc-title {
+      font-size: 20px; font-weight: 800; letter-spacing: -.4px;
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+    .inc-sub {
+      font-size: 12.5px; color: var(--muted); margin-top: 5px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .inc-sub-dot { color: var(--border); }
+
+    /* status badge */
+    .s-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 12px; border-radius: 99px;
+      font-size: 12.5px; font-weight: 600;
+    }
+    .sb-idle      { background: #f1f5f9; color: var(--muted);  border: 1px solid var(--border); }
+    .sb-active    { background: var(--amb-ll); color: var(--amb-d); border: 1px solid var(--amb-l); }
+    .sb-escalated { background: var(--red-ll); color: var(--red-d); border: 1px solid var(--red-l); }
+    .sb-resolved  { background: var(--grn-ll); color: var(--grn-d); border: 1px solid var(--grn-l); }
+
+    .s-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+    .s-dot.blink { animation: breathe 1.5s infinite; }
+
+    .timer-blk { text-align: right; flex-shrink: 0; }
+    .timer-lbl { font-size: 10.5px; font-weight: 600; color: var(--muted-2); text-transform: uppercase; letter-spacing: .7px; }
+    .timer-val {
+      font-family: 'SF Mono','Fira Code','Roboto Mono',monospace;
+      font-size: 24px; font-weight: 700; letter-spacing: .5px; margin-top: 3px;
+    }
+
+    /* meta grid */
+    .inc-meta {
+      display: grid; grid-template-columns: repeat(6,1fr);
+      border-top: 1px solid var(--border-f);
+      border-bottom: 1px solid var(--border-f);
+      margin-bottom: 20px;
+    }
+    .meta-cell {
+      padding: 14px 20px 14px 0;
+      border-right: 1px solid var(--border-f);
+    }
+    .meta-cell:last-child { border-right: none; }
+    .meta-cell + .meta-cell { padding-left: 20px; }
+    .ml { font-size: 10.5px; font-weight: 700; color: var(--muted-2); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 4px; }
+    .mv { font-size: 13.5px; font-weight: 600; color: var(--text-2); }
+
+    .sev-low      { color: var(--grn-d); }
+    .sev-medium   { color: var(--amb-d); }
+    .sev-high     { color: #c2410c; }
+    .sev-critical { color: var(--red-d); }
+
+    .inc-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+    /* ══ BUTTONS ══════════════════════════════════════ */
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 9px 18px; border-radius: 8px;
+      font-size: 13.5px; font-weight: 600;
+      cursor: pointer; border: 1px solid transparent;
+      transition: all .15s; font-family: inherit;
+      white-space: nowrap; line-height: 1;
+    }
+    .btn:disabled { opacity: .35; cursor: not-allowed; pointer-events: none; }
+    .btn svg { flex-shrink: 0; }
+
+    .btn-primary {
+      background: var(--ind); color: white; border-color: var(--ind);
+      box-shadow: 0 1px 2px rgba(99,102,241,.25), inset 0 1px 0 rgba(255,255,255,.1);
+    }
+    .btn-primary:hover { background: var(--ind-d); border-color: var(--ind-d); }
+
+    .btn-amber  { background: var(--amb-ll); color: var(--amb-d); border-color: var(--amb-l); }
+    .btn-amber:hover { background: var(--amb-l); }
+
+    .btn-green  { background: var(--grn-ll); color: var(--grn-d); border-color: var(--grn-l); }
+    .btn-green:hover { background: var(--grn-l); }
+
+    .btn-ghost  { background: white; color: var(--muted); border-color: var(--border); }
+    .btn-ghost:hover { background: var(--bg); color: var(--text); }
+
+    /* ══ LOWER GRID ═══════════════════════════════════ */
+    .lower { display: grid; grid-template-columns: 1.15fr .85fr; gap: 18px; }
+
+    /* ══ CARD ═════════════════════════════════════════ */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-l);
+      box-shadow: var(--sh-sm);
+      overflow: hidden;
+    }
+
+    .card-hd {
+      padding: 18px 24px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .card-title { font-size: 14px; font-weight: 700; letter-spacing: -.1px; }
+    .card-sub   { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .card-body  { padding: 20px 24px; }
+
+    /* ══ TIMELINE ═════════════════════════════════════ */
+    .tl { padding: 6px 0 2px; }
+
+    .tl-row { display: flex; gap: 14px; padding: 0 24px; }
+
+    .tl-track {
+      display: flex; flex-direction: column; align-items: center;
+      flex-shrink: 0; width: 32px;
+    }
+
+    .tl-ico {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; flex-shrink: 0;
+      border: 2.5px solid var(--surface);
+      box-shadow: 0 0 0 1.5px var(--border);
+    }
+    .tc-trigger  { background: var(--amb-ll); }
+    .tc-escalate { background: var(--red-ll); }
+    .tc-resolve  { background: var(--grn-ll); }
+    .tc-info     { background: #eef2ff; }
+    .tc-system   { background: var(--bg); }
+
+    .tl-line {
+      flex: 1; width: 1.5px; background: var(--border-f);
+      min-height: 14px; margin-top: 5px;
+    }
+
+    .tl-body { flex: 1; padding: 4px 0 22px; }
+    .tl-row:last-child .tl-body { padding-bottom: 16px; }
+    .tl-row:last-child .tl-line { display: none; }
+
+    .tl-top {
+      display: flex; align-items: flex-start;
+      justify-content: space-between; gap: 12px;
+    }
+
+    .tl-event { font-size: 13.5px; font-weight: 600; color: var(--text); line-height: 1.4; }
+    .tl-time  { font-size: 11.5px; color: var(--muted-2); font-weight: 500; white-space: nowrap; margin-top: 2px; flex-shrink: 0; }
+    .tl-desc  { font-size: 12.5px; color: var(--muted); margin-top: 5px; line-height: 1.55; }
+
+    .tl-empty {
+      padding: 48px 24px;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      text-align: center;
+    }
+    .tl-empty-ico {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: var(--border-f);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    .tl-empty-ttl { font-size: 14px; font-weight: 600; color: var(--text); }
+    .tl-empty-sub { font-size: 13px; color: var(--muted); max-width: 220px; line-height: 1.5; }
+
+    /* ══ DETAILS ══════════════════════════════════════ */
+    .det-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .di  { display: flex; flex-direction: column; gap: 4px; }
+    .dl  { font-size: 10.5px; font-weight: 700; color: var(--muted-2); text-transform: uppercase; letter-spacing: .5px; }
+    .dv  { font-size: 13px; font-weight: 500; color: var(--text-2); }
+    .dv-desc { font-size: 12.5px; color: var(--muted); line-height: 1.65; }
+    .dv-link { color: var(--ind); font-weight: 500; }
+
+    .tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 3px; }
+    .tag  {
+      background: var(--bg); border: 1px solid var(--border);
+      color: var(--muted); font-size: 11.5px; font-weight: 500;
+      padding: 2px 9px; border-radius: 6px;
+    }
+
+    /* ══ RESOLUTION ═══════════════════════════════════ */
+    .res-ta {
+      width: 100%; min-height: 84px;
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 11px 13px;
+      font-size: 13px; font-family: inherit; color: var(--text);
+      resize: vertical; background: var(--bg); outline: none;
+      transition: all .15s; line-height: 1.6;
+    }
+    .res-ta:focus  { border-color: var(--ind); background: white; box-shadow: 0 0 0 3px rgba(99,102,241,.08); }
+    .res-ta:disabled { opacity: .5; cursor: not-allowed; }
+
+    .res-ft { display: flex; align-items: center; justify-content: space-between; margin-top: 11px; }
+    .res-hint { font-size: 12px; color: var(--muted-2); }
+
+    /* ══ TOASTS ═══════════════════════════════════════ */
+    #toasts {
+      position: fixed; bottom: 24px; right: 24px;
+      z-index: 200; display: flex; flex-direction: column; gap: 8px;
+    }
+
+    .toast {
+      display: flex; align-items: center; gap: 8px;
+      padding: 11px 16px; border-radius: 10px;
+      font-size: 13px; font-weight: 500; color: white;
+      box-shadow: 0 8px 24px rgba(0,0,0,.18);
+      animation: slideUp .2s ease;
+      transition: opacity .2s, transform .2s;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(10px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+
+    /* ══ RESPONSIVE ═══════════════════════════════════ */
+    @media (max-width: 1100px) { .metrics { grid-template-columns: repeat(2,1fr); } }
+    @media (max-width: 900px)  { .lower { grid-template-columns: 1fr; } }
+    @media (max-width: 700px)  {
+      :root { --w: 0px; }
+      .sidebar { display: none; }
+      .metrics { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════ SIDEBAR ══════════ -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-mark">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+    </div>
+    <div>
+      <div class="sb-name">ChangeGuard</div>
+      <div class="sb-tag">Ops Platform</div>
+    </div>
+  </div>
+
+  <nav class="sb-nav">
+    <div class="sb-sec">Overview</div>
+    <a class="sb-lnk active" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+      </svg>
+      Dashboard
+    </a>
+    <a class="sb-lnk" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/><circle cx="12" cy="17" r=".5" fill="currentColor"/>
+      </svg>
+      Incidents
+      <span class="sb-pill" id="nav-badge">1</span>
+    </a>
+    <a class="sb-lnk" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+      </svg>
+      Analytics
+    </a>
+
+    <div class="sb-sec">Response</div>
+    <a class="sb-lnk" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+      </svg>
+      Alerts
+    </a>
+    <a class="sb-lnk" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+      On-Call
+    </a>
+    <a class="sb-lnk" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="3" width="20" height="14" rx="2"/>
+        <line x1="8" y1="21" x2="16" y2="21"/>
+        <line x1="12" y1="17" x2="12" y2="21"/>
+      </svg>
+      Runbooks
+    </a>
+
+    <div class="sb-sec">System</div>
+    <a class="sb-lnk" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+      </svg>
+      Post-Mortems
+    </a>
+    <a class="sb-lnk" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+      Settings
+    </a>
+  </nav>
+
+  <div class="sb-foot">
+    <div class="sys-chip">
+      <div class="sys-pip"></div>
+      <span class="sys-lbl">All Systems Operational</span>
+    </div>
+    <div class="sb-user">
+      <div class="av-wrap">
+        <div class="av">AJ</div>
+        <div class="av-pip"></div>
+      </div>
+      <div>
+        <div class="u-name">Alex Johnson</div>
+        <div class="u-role">Incident Commander</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- ══════════ MAIN ══════════ -->
+<div class="main">
+
+  <header class="hdr">
+    <div class="hdr-crumb">
+      <span class="hc-dim">ChangeGuard</span>
+      <span class="hc-sep">/</span>
+      <span class="hc-cur">Dashboard</span>
+    </div>
+    <div class="hdr-search">
+      <svg class="hs-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input type="text" placeholder="Search incidents, runbooks, alerts…">
+    </div>
+    <div class="hdr-right">
+      <span class="hdr-date">Apr 24, 2026</span>
+      <div class="ico-btn">
+        <div class="notif-pip" id="notif-pip"></div>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+      </div>
+      <div class="ico-btn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+          <circle cx="12" cy="17" r=".5" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="hdr-av">AJ</div>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- Page header -->
+    <div class="pg-hd">
+      <div>
+        <div class="pg-t">Incident Command Center</div>
+        <div class="pg-s">Real-time monitoring · response management · post-incident review</div>
+      </div>
+      <div class="live-chip"><div class="live-dot"></div> Live</div>
+    </div>
+
+    <!-- Metrics -->
+    <div class="metrics">
+
+      <div class="mc">
+        <div class="mc-top">
+          <div class="mc-icon mci-amb">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/><circle cx="12" cy="17" r=".5" fill="currentColor"/>
+            </svg>
+          </div>
+          <span class="mc-badge mb-flat" id="m-active-badge">Nominal</span>
+        </div>
+        <div class="mc-val" id="m-active" style="color:var(--amb-d)">0</div>
+        <div class="mc-lbl">Active Incidents</div>
+        <div class="mc-rule"></div>
+        <div class="mc-foot" id="m-active-sub">All systems nominal</div>
+      </div>
+
+      <div class="mc">
+        <div class="mc-top">
+          <div class="mc-icon mci-ind">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+            </svg>
+          </div>
+          <span class="mc-badge mb-up">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg>
+            12%
+          </span>
+        </div>
+        <div class="mc-val" id="m-mttr" style="font-size:24px;letter-spacing:-.3px;padding-top:4px">—</div>
+        <div class="mc-lbl">Mean Time to Resolve</div>
+        <div class="mc-rule"></div>
+        <div class="mc-foot" id="m-mttr-sub">Faster than last week</div>
+      </div>
+
+      <div class="mc">
+        <div class="mc-top">
+          <div class="mc-icon mci-vio">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+          </div>
+          <span class="mc-badge mb-up">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg>
+            −2
+          </span>
+        </div>
+        <div class="mc-val" id="m-today" style="color:#7c3aed">3</div>
+        <div class="mc-lbl">Incidents Today</div>
+        <div class="mc-rule"></div>
+        <div class="mc-foot">2 fewer than yesterday</div>
+      </div>
+
+      <div class="mc">
+        <div class="mc-top">
+          <div class="mc-icon mci-grn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            </svg>
+          </div>
+          <span class="mc-badge mb-up">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+            SLA
+          </span>
+        </div>
+        <div class="mc-val" style="color:var(--grn-d)">99.7<span style="font-size:18px;font-weight:600;opacity:.7">%</span></div>
+        <div class="mc-lbl">System Uptime</div>
+        <div class="mc-rule"></div>
+        <div class="mc-foot">30-day rolling average</div>
+      </div>
+
+    </div>
+
+    <!-- Incident card -->
+    <div class="inc-card" id="inc-card">
+      <div class="inc-hd">
+        <div>
+          <div class="inc-title">
+            Password Reset Failure
+            <span class="s-badge sb-idle" id="s-badge">
+              <span class="s-dot" id="s-dot"></span>
+              <span id="s-text">Idle</span>
+            </span>
+          </div>
+          <div class="inc-sub">
+            <span>INC-2024-0847</span>
+            <span class="inc-sub-dot">·</span>
+            <span>Auth Service</span>
+            <span class="inc-sub-dot">·</span>
+            <span>Production</span>
+          </div>
+        </div>
+        <div class="timer-blk">
+          <div class="timer-lbl">Elapsed Time</div>
+          <div class="timer-val" id="timer">—</div>
+        </div>
+      </div>
+
+      <div class="inc-meta">
+        <div class="meta-cell">
+          <div class="ml">Severity</div>
+          <div class="mv sev-medium" id="sev-text">Medium</div>
+        </div>
+        <div class="meta-cell">
+          <div class="ml">Assigned To</div>
+          <div class="mv">Auth Team</div>
+        </div>
+        <div class="meta-cell">
+          <div class="ml">Service</div>
+          <div class="mv">auth.api.internal</div>
+        </div>
+        <div class="meta-cell">
+          <div class="ml">Environment</div>
+          <div class="mv">Production</div>
+        </div>
+        <div class="meta-cell">
+          <div class="ml">Triggered At</div>
+          <div class="mv" id="triggered-at">—</div>
+        </div>
+        <div class="meta-cell">
+          <div class="ml">Last Updated</div>
+          <div class="mv" id="last-updated">—</div>
+        </div>
+      </div>
+
+      <div class="inc-actions">
+        <button class="btn btn-primary" id="btn-trigger" onclick="triggerIncident()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+          Trigger Incident
+        </button>
+        <button class="btn btn-amber" id="btn-escalate" disabled onclick="escalateIncident()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="17 11 12 6 7 11"/><polyline points="17 18 12 13 7 18"/>
+          </svg>
+          Escalate
+        </button>
+        <button class="btn btn-green" id="btn-resolve" disabled onclick="resolveIncident()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          Resolve
+        </button>
+        <button class="btn btn-ghost" id="btn-new" style="display:none" onclick="resetIncident()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="1 4 1 10 7 10"/>
+            <path d="M3.51 15a9 9 0 1 0 .49-4.49"/>
+          </svg>
+          New Incident
+        </button>
+      </div>
+    </div>
+
+    <!-- Lower grid -->
+    <div class="lower">
+
+      <!-- Timeline -->
+      <div class="card">
+        <div class="card-hd">
+          <div>
+            <div class="card-title">Incident Timeline</div>
+            <div class="card-sub" id="tl-count">No events recorded yet</div>
+          </div>
+          <span class="s-badge sb-idle" id="detail-badge" style="font-size:11.5px">
+            <span class="s-dot" id="detail-dot"></span>
+            <span id="detail-s-text">Monitoring</span>
+          </span>
+        </div>
+        <div id="tl-list">
+          <div class="tl-empty">
+            <div class="tl-empty-ico">📋</div>
+            <div class="tl-empty-ttl">No events yet</div>
+            <div class="tl-empty-sub">Trigger an incident to begin recording timeline events</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right col -->
+      <div style="display:flex;flex-direction:column;gap:16px">
+
+        <!-- Details -->
+        <div class="card">
+          <div class="card-hd">
+            <div>
+              <div class="card-title">Incident Details</div>
+              <div class="card-sub">INC-2024-0847</div>
+            </div>
+            <span class="mc-badge mb-flat" id="d-priority-badge" style="font-size:11.5px">P3</span>
+          </div>
+          <div class="card-body">
+            <div class="det-grid">
+              <div class="di">
+                <span class="dl">Category</span>
+                <span class="dv">Authentication</span>
+              </div>
+              <div class="di">
+                <span class="dl">Priority</span>
+                <span class="dv" id="d-priority">P3 — Medium</span>
+              </div>
+              <div class="di">
+                <span class="dl">Responders</span>
+                <span class="dv">Auth Team (+2)</span>
+              </div>
+              <div class="di">
+                <span class="dl">Slack Channel</span>
+                <span class="dv dv-link">#inc-auth-0847</span>
+              </div>
+              <div class="di" style="grid-column:span 2">
+                <span class="dl">Description</span>
+                <span class="dv-desc">Users unable to complete password reset flow. Tokens appear valid but the endpoint returns 500 errors intermittently, affecting ~18% of attempts.</span>
+              </div>
+              <div class="di" style="grid-column:span 2">
+                <span class="dl">Affected Components</span>
+                <div class="tags">
+                  <span class="tag">auth-service</span>
+                  <span class="tag">email-worker</span>
+                  <span class="tag">redis-session</span>
+                  <span class="tag">user-api</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resolution Notes -->
+        <div class="card">
+          <div class="card-hd">
+            <div>
+              <div class="card-title">Resolution Notes</div>
+              <div class="card-sub">Post-incident documentation</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <textarea class="res-ta" id="res-notes" disabled
+              placeholder="Document root cause, steps taken, and resolution actions…"></textarea>
+            <div class="res-ft">
+              <span class="res-hint" id="res-hint">Available once incident is triggered</span>
+              <button class="btn btn-primary" id="btn-notes" disabled onclick="saveNotes()"
+                style="padding:7px 16px;font-size:12.5px">Save Notes</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+const S = { status:'idle', severity:'Medium', startMs:null, tickId:null };
+const $ = id => document.getElementById(id);
+
+const incCard       = $('inc-card');
+const sBadge        = $('s-badge');
+const sDot          = $('s-dot');
+const sText         = $('s-text');
+const detBadge      = $('detail-badge');
+const detDot        = $('detail-dot');
+const detSText      = $('detail-s-text');
+const sevText       = $('sev-text');
+const timerEl       = $('timer');
+const trigAt        = $('triggered-at');
+const lastUpd       = $('last-updated');
+const btnTrig       = $('btn-trigger');
+const btnEsc        = $('btn-escalate');
+const btnRes        = $('btn-resolve');
+const btnNew        = $('btn-new');
+const tlList        = $('tl-list');
+const tlCount       = $('tl-count');
+const dPriority     = $('d-priority');
+const dPrBadge      = $('d-priority-badge');
+const mActive       = $('m-active');
+const mActiveSub    = $('m-active-sub');
+const mActiveBadge  = $('m-active-badge');
+const mMttr         = $('m-mttr');
+const mMttrSub      = $('m-mttr-sub');
+const mToday        = $('m-today');
+const resNotes      = $('res-notes');
+const btnNotes      = $('btn-notes');
+const resHint       = $('res-hint');
+const navBadge      = $('nav-badge');
+const notifPip      = $('notif-pip');
+
+let timeline = [];
+
+function fmtTime(d) {
+  return d.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+
+function fmtElapsed(ms) {
+  const s = Math.floor(ms/1000), m = Math.floor(s/60), h = Math.floor(m/60);
+  if (h > 0) return `${h}h ${String(m%60).padStart(2,'0')}m ${String(s%60).padStart(2,'0')}s`;
+  if (m > 0) return `${m}m ${String(s%60).padStart(2,'0')}s`;
+  return `${s}s`;
+}
+
+const TL_ICONS = { trigger:'⚡', escalate:'🔴', resolve:'✅', info:'ℹ️', system:'⚙️' };
+
+function addEvent(type, event, note='') {
+  timeline.unshift({ type, event, note, time: new Date() });
+  renderTimeline();
+  tlCount.textContent = `${timeline.length} event${timeline.length!==1?'s':''} recorded`;
+}
+
+function renderTimeline() {
+  if (!timeline.length) {
+    tlList.innerHTML = `
+      <div class="tl-empty">
+        <div class="tl-empty-ico">📋</div>
+        <div class="tl-empty-ttl">No events yet</div>
+        <div class="tl-empty-sub">Trigger an incident to begin recording timeline events</div>
+      </div>`;
+    return;
+  }
+  tlList.innerHTML = '<div class="tl">' +
+    timeline.map((e, i) => `
+      <div class="tl-row">
+        <div class="tl-track">
+          <div class="tl-ico tc-${e.type}">${TL_ICONS[e.type]||'•'}</div>
+          ${i < timeline.length - 1 ? '<div class="tl-line"></div>' : ''}
+        </div>
+        <div class="tl-body">
+          <div class="tl-top">
+            <span class="tl-event">${e.event}</span>
+            <span class="tl-time">${fmtTime(e.time)}</span>
+          </div>
+          ${e.note ? `<div class="tl-desc">${e.note}</div>` : ''}
+        </div>
+      </div>`).join('') +
+  '</div>';
+}
+
+const SEV_CLASS = { Low:'sev-low', Medium:'sev-medium', High:'sev-high', Critical:'sev-critical' };
+const PRIORITY  = { Low:'P4 — Low', Medium:'P3 — Medium', High:'P2 — High', Critical:'P1 — Critical' };
+const PLABEL    = { Low:'P4', Medium:'P3', High:'P2', Critical:'P1' };
+
+function syncUI() {
+  const { status, severity } = S;
+
+  incCard.className = `inc-card${status !== 'idle' ? ' s-'+status : ''}`;
+
+  const bc = { idle:'sb-idle', active:'sb-active', escalated:'sb-escalated', resolved:'sb-resolved' }[status];
+  sBadge.className   = `s-badge ${bc}`;
+  detBadge.className = `s-badge ${bc}`;
+
+  const labels = { idle:'Idle', active:'Active', escalated:'Escalated', resolved:'Resolved' };
+  sText.textContent    = labels[status];
+  detSText.textContent = labels[status];
+
+  const pulse = status === 'active' || status === 'escalated';
+  sDot.className   = `s-dot${pulse ? ' blink' : ''}`;
+  detDot.className = `s-dot${pulse ? ' blink' : ''}`;
+
+  sevText.className     = SEV_CLASS[severity] || 'sev-medium';
+  sevText.textContent   = severity;
+  dPriority.textContent = PRIORITY[severity] || 'P3 — Medium';
+  if (dPrBadge) dPrBadge.textContent = PLABEL[severity] || 'P3';
+
+  btnTrig.disabled = status !== 'idle';
+  btnEsc.disabled  = status !== 'active';
+  btnRes.disabled  = status !== 'active' && status !== 'escalated';
+  btnNew.style.display = status === 'resolved' ? 'inline-flex' : 'none';
+
+  const notesOn = status === 'active' || status === 'escalated';
+  resNotes.disabled = !notesOn;
+  btnNotes.disabled = !notesOn;
+  resHint.textContent = status === 'idle'     ? 'Available once incident is triggered'
+                      : status === 'resolved' ? 'Incident closed — notes locked'
+                      : 'Document findings as you investigate';
+
+  if (status === 'active' || status === 'escalated') {
+    mActive.textContent = '1';
+    mActive.style.color = status === 'escalated' ? 'var(--red-d)' : 'var(--amb-d)';
+    mActiveSub.textContent = status === 'escalated' ? 'Escalated — immediate action required' : 'Active — investigation underway';
+    if (mActiveBadge) {
+      mActiveBadge.textContent = status === 'escalated' ? 'P1 Critical' : 'P3 Active';
+      mActiveBadge.className   = `mc-badge ${status === 'escalated' ? 'mb-down' : 'mb-flat'}`;
+    }
+    navBadge.style.display = '';
+    notifPip.style.display = '';
+  } else if (status === 'resolved') {
+    mActive.textContent = '0';
+    mActive.style.color = 'var(--grn-d)';
+    mActiveSub.textContent = 'All incidents resolved';
+    if (mActiveBadge) { mActiveBadge.textContent = 'Resolved'; mActiveBadge.className = 'mc-badge mb-up'; }
+    navBadge.style.display = 'none';
+    notifPip.style.display = 'none';
+  } else {
+    mActive.textContent = '0';
+    mActive.style.color = 'var(--amb-d)';
+    mActiveSub.textContent = 'All systems nominal';
+    if (mActiveBadge) { mActiveBadge.textContent = 'Nominal'; mActiveBadge.className = 'mc-badge mb-flat'; }
+    navBadge.style.display = 'none';
+    notifPip.style.display = 'none';
+  }
+}
+
+function startTick() {
+  stopTick();
+  S.tickId = setInterval(() => {
+    if (S.startMs && S.status !== 'resolved') timerEl.textContent = fmtElapsed(Date.now() - S.startMs);
+  }, 500);
+}
+function stopTick() { if (S.tickId) { clearInterval(S.tickId); S.tickId = null; } }
+
+function triggerIncident() {
+  S.status = 'active'; S.severity = 'Medium'; S.startMs = Date.now();
+  const t = new Date();
+  trigAt.textContent = lastUpd.textContent = fmtTime(t);
+  addEvent('trigger', 'Incident triggered: Password Reset Failure',
+                      'Users reporting inability to complete password reset flow (~18% of attempts)');
+  addEvent('system',  'On-call rotation paged via PagerDuty',
+                      'Auth Team notified — 3 responders acknowledged');
+  addEvent('info',    'Slack channel #inc-auth-0847 created',
+                      'Coordination channel ready · stakeholders invited');
+  startTick(); mToday.textContent = '4'; syncUI();
+  toast('⚡ Incident triggered — team notified', 'amber');
+}
+
+function escalateIncident() {
+  S.status = 'escalated'; S.severity = 'Critical';
+  lastUpd.textContent = fmtTime(new Date());
+  addEvent('escalate', 'Severity escalated to Critical',
+                       'Escalation triggered by incident commander');
+  addEvent('system',   'VP Engineering and CTO notified',
+                       'Executive stakeholders alerted via escalation path');
+  addEvent('info',     'Backend platform team added as responders',
+                       '5 additional engineers paged');
+  syncUI();
+  toast('🔴 Incident escalated to Critical', 'red');
+}
+
+function resolveIncident() {
+  S.status = 'resolved';
+  const elapsed = Date.now() - S.startMs;
+  lastUpd.textContent = fmtTime(new Date());
+  stopTick();
+  const mttrStr = fmtElapsed(elapsed);
+  timerEl.textContent = mttrStr;
+  mMttr.textContent   = mttrStr;
+  mMttrSub.textContent = `Resolved in ${mttrStr}`;
+  addEvent('resolve', 'Incident resolved', `Total incident duration: ${mttrStr}`);
+  addEvent('system',  'Post-incident review scheduled',
+                      'PIR meeting booked 48 h post-resolution with all responders');
+  syncUI();
+  toast('✅ Incident resolved — please complete resolution notes', 'green');
+}
+
+function resetIncident() {
+  S.status = 'idle'; S.severity = 'Medium'; S.startMs = null;
+  stopTick(); timeline = [];
+  timerEl.textContent = trigAt.textContent = lastUpd.textContent = '—';
+  resNotes.value = '';
+  tlCount.textContent = 'No events recorded yet';
+  renderTimeline(); syncUI();
+  toast('New incident ready — all state cleared', 'info');
+}
+
+function saveNotes() {
+  const txt = resNotes.value.trim();
+  if (!txt) { toast('Please enter notes before saving', 'amber'); return; }
+  addEvent('info', 'Resolution notes saved', txt.length > 90 ? txt.slice(0, 90) + '…' : txt);
+  toast('📝 Resolution notes saved', 'green');
+}
+
+function toast(msg, type='info') {
+  const colors = { green:'#059669', amber:'#b45309', red:'#dc2626', info:'#1e293b' };
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.style.background = colors[type] || colors.info;
+  el.textContent = msg;
+  $('toasts').appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0'; el.style.transform = 'translateY(6px)';
+    setTimeout(() => el.remove(), 220);
+  }, 3600);
+}
+
+syncUI();
+renderTimeline();
+</script>
+</body>
+</html>
